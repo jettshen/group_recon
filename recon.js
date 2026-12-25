@@ -4,6 +4,7 @@
   else root.Recon = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
+  const VERSION = '1.0.0';
 
   const toHalf = s => String(s ?? '')
     .replace(/[\uFF10-\uFF19]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
@@ -247,6 +248,6 @@
   }
 
 
-  return { parseCsv, toCsv, decodeBuffer, parseAmount, normalizeLast5, detectColumns, findHeaderRow,
+  return { VERSION, parseCsv, toCsv, decodeBuffer, parseAmount, normalizeLast5, detectColumns, findHeaderRow,
     buildOrders, buildBank, reconcile, unpaidText, toHalf, toXlsx };
 });

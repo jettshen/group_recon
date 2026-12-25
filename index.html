@@ -92,11 +92,12 @@
     <p class="hint">「疑似」代表金額相同但末五碼對不上,請你自己確認後按「確認已收」。標記只存在目前頁面,不會寫回任何地方。</p>
   </section>
 </main>
-<footer>非官方工具,與 Google、LINE、Microsoft 及各銀行無關。結果僅供對帳參考,請以實際帳戶入帳為準。<br>本工具依「現況」提供,不附任何明示或默示的保證;因使用本工具產生的任何損失或糾紛,作者不負責任。<br>姓名與帳號末碼只在你的瀏覽器記憶體中比對,頁面不會對外連線。</footer>
+<footer>非官方工具,與 Google、LINE、Microsoft 及各銀行無關。結果僅供對帳參考,請以實際帳戶入帳為準。<br>本工具依「現況」提供,不附任何明示或默示的保證;因使用本工具產生的任何損失或糾紛,作者不負責任。<br>姓名與帳號末碼只在你的瀏覽器記憶體中比對,頁面不會對外連線。<br>版本 <span id="ver"></span></footer>
 
 <script src="recon.js"></script>
 <script>
 const $=id=>document.getElementById(id);
+$('ver').textContent='v'+Recon.VERSION;
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>(Math.round(n*100)/100).toLocaleString('en-US');
 const S={ordRows:null,ordHead:0,bankRows:null,bankHead:0,rec:null,manual:new Map(),filter:'all'};

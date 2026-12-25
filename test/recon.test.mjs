@@ -122,3 +122,4 @@ test('toXlsx 產生合法的 zip,內含工作表與數字/文字儲存格', () =
   for (const n of ['[Content_Types].xml', 'xl/workbook.xml', 'xl/styles.xml', 'xl/worksheets/sheet1.xml', 'xl/worksheets/sheet2.xml']) assert.ok(txt.includes(n), n);
   assert.ok(txt.includes('王&lt;小&gt;&amp;明')); assert.ok(txt.includes('<v>1250</v>'));
 });
+test('版本號為 semver', () => { assert.match(R.VERSION, /^\d+\.\d+\.\d+$/); });

@@ -22,6 +22,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with th
 - Manual overrides ("標記已收") live only in UI state `S.manual` and are cleared whenever files or column mappings change; they are applied on top of `reconcile` results at render/export time, not inside `recon.js`.
 - Changing status names or flags in `recon.js` requires updating `LBL` / `FLAG` maps and the filter chips in `index.html`, plus the README rules table.
 
+## Releasing
+
+Bump `VERSION` in `recon.js`, then regenerate checksums with `shasum -a 256 index.html recon.js LICENSE > SHA256SUMS`, commit, and tag `vX.Y.Z`. `SHA256SUMS` goes stale on any edit to those files. The version/checksum scheme only makes tampering detectable; it cannot prevent copies from being modified.
+
 ## Privacy constraint
 
 Everything must stay client-side: no uploading, storage, cookies, analytics, or extra network calls. The README and page footer promise this. Test fixtures in `test/fixtures/` must be fictional data.
