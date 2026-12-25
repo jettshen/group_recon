@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>團購對帳小幫手</title>
+<meta name="description" content="上傳團購訂單與銀行入帳明細,自動比對誰已付款、誰還沒付。資料只在你的瀏覽器處理,不會上傳。">
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1f24; --mute:#6b7380; --line:#e3e6ea; --acc:#06a77d; --bad:#d6336c; --warn:#e8890c; --blue:#1f64b8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.7 -apple-system,"Noto Sans TC","PingFang TC",sans-serif; color:var(--ink); background:var(--bg); }
+  header, main, footer { max-width:980px; margin:0 auto; padding:0 16px; }
+  header { padding-top:22px; }
+  h1 { margin:0 0 4px; font-size:22px; }
+  header p { margin:0 0 14px; color:var(--mute); font-size:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  h2 { margin:0 0 8px; font-size:16px; }
+  h2 .n { display:inline-block; width:22px; height:22px; line-height:22px; text-align:center; border-radius:50%; background:var(--acc); color:#fff; font-size:13px; margin-right:6px; }
+  label { display:block; font-size:13px; color:var(--mute); margin:8px 0 3px; }
+  input[type=text], select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:end; }
+  .row > * { flex:1 1 140px; min-width:0; }
+  button { font:inherit; padding:8px 14px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer; }
+  button.pri { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600; }
+  button.sm { padding:2px 8px; font-size:12px; }
+  .hint { font-size:12.5px; color:var(--mute); margin:6px 0 0; }
+  .err { color:var(--bad); font-size:13.5px; margin:6px 0 0; }
+  .ok { color:var(--acc); font-size:13.5px; margin:6px 0 0; }
+  .priv { background:#e8f7f2; border:1px solid #bfe8dc; color:#0b5d49; border-radius:10px; padding:8px 12px; font-size:13.5px; margin-bottom:14px; }
+  .sum { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .sum div { flex:1; min-width:110px; background:#f3f5f7; border-radius:10px; padding:8px 12px; font-size:13px; color:var(--mute); }
+  .sum b { display:block; font-size:19px; color:var(--ink); }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 10px; }
+  .chip { padding:3px 11px; border-radius:99px; border:1px solid var(--line); background:#fff; font-size:13px; cursor:pointer; }
+  .chip.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .tbw { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:13.5px; }
+  th, td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; white-space:nowrap; }
+  td.w { white-space:normal; min-width:160px; }
+  th { background:#f3f5f7; font-weight:600; position:sticky; top:0; }
+  .st { display:inline-block; padding:0 8px; border-radius:6px; font-size:12.5px; font-weight:700; }
+  .st.paid { background:#d3f4e8; color:#0b5d49; } .st.mismatch { background:#ffe8cc; color:#8a4b00; }
+  .st.suspect { background:#e1ecfb; color:#174a8a; } .st.unpaid { background:#ffe0e8; color:#9c1f48; } .st.manual { background:#e9e4fb; color:#4b2a9c; }
+  .flag { font-size:12px; color:var(--warn); }
+  .acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  footer { padding-bottom:30px; font-size:12px; color:var(--mute); text-align:center; line-height:1.9; }
+  h3 { margin:14px 0 6px; font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧾 團購對帳小幫手</h1>
+  <p>買家在試算表填「姓名、轉帳末五碼、應付金額」,你上傳銀行入帳明細,自動比對誰已付款。</p>
+  <div class="priv">🔒 所有資料只在你的瀏覽器裡處理,<b>不會上傳、不會儲存</b>。關掉頁面後資料就消失。<br>
+    <b>想要最安心?請先斷網再使用:</b>把網頁存到電腦,關掉 Wi-Fi 後再上傳兩個 CSV。能正常比對,就代表資料沒有離開你的電腦。</div>
+</header>
+<main>
+  <section class="card">
+    <h2><span class="n">1</span>訂單(試算表 CSV)</h2>
+    <label>上傳試算表下載的 CSV(檔案 → 下載 → 逗號分隔值)</label>
+    <input id="ordFile" type="file" accept=".csv,text/csv">
+    <div id="ordMsg"></div>
+    <div id="ordMap" class="row" hidden>
+      <div><label>姓名欄(沒有可選「無」)</label><select id="oName"></select></div>
+      <div><label>末五碼欄</label><select id="oLast5"></select></div>
+      <div><label>應付金額欄</label><select id="oAmt"></select></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">2</span>銀行入帳明細(網銀匯出 CSV)</h2>
+    <input id="bankFile" type="file" accept=".csv,text/csv">
+    <p class="hint">只會取「存入」的款項。若是 Excel 檔,請先另存成 CSV。檔案是 Big5 或 UTF-8 都可以。</p>
+    <div id="bankMsg"></div>
+    <div id="bankMap" class="row" hidden>
+      <div><label>日期欄</label><select id="bDate"></select></div>
+      <div><label>存入金額欄</label><select id="bCredit"></select></div>
+      <div><label>轉出帳號欄(取後五碼)</label><select id="bAcct"></select></div>
+      <div><label>備註欄(帳號沒有時從這裡找五碼)</label><select id="bMemo"></select></div>
+    </div>
+  </section>
+
+  <section class="card" id="resCard" hidden>
+    <h2><span class="n">3</span>對帳結果</h2>
+    <div class="sum" id="sum"></div>
+    <div class="chips" id="chips"></div>
+    <div class="tbw"><table id="tbl"></table></div>
+    <div id="extra"></div>
+    <div class="acts"><button class="pri" id="btnCopy">複製未付款名單(貼到 LINE)</button><button class="pri" id="btnXlsx">下載 Excel</button><button id="btnCsv">匯出結果 CSV</button></div>
+    <div id="copyMsg"></div>
+    <p class="hint">「疑似」代表金額相同但末五碼對不上,請你自己確認後按「確認已收」。標記只存在目前頁面,不會寫回任何地方。</p>
+  </section>
+</main>
+<footer>非官方工具,結果僅供對帳參考,請以實際帳戶入帳為準。<br>姓名與帳號末碼只在你的瀏覽器記憶體中比對,頁面不會對外連線。</footer>
+
+<script src="recon.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('en-US');
+const S={ordRows:null,ordHead:0,bankRows:null,bankHead:0,rec:null,manual:new Map(),filter:'all'};
+
+function fillSel(sel,headers,idx,optional){
+  sel.innerHTML=(optional?'<option value="-1">(無)</option>':'')+headers.map((h,i)=>`<option value="${i}">${esc(String(h).trim()||'(空白欄 '+(i+1)+')')}</option>`).join('');
+  sel.value=String(idx);
+  if(sel.value!==String(idx)) sel.value=optional?'-1':'0';
+}
+function setMsg(id,txt,cls){ $(id).innerHTML=txt?`<p class="${cls||'ok'}">${esc(txt)}</p>`:''; }
+
+function loadOrders(text){
+  const rows=Recon.parseCsv(text);
+  if(rows.length<2){ setMsg('ordMsg','讀不到資料,請確認檔案有表頭與內容。','err'); return; }
+  S.ordRows=rows; S.ordHead=Recon.findHeaderRow(rows,'orders'); S.manual.clear();
+  const h=rows[S.ordHead], m=Recon.detectColumns(h,'orders');
+  fillSel($('oName'),h,m.name,true); fillSel($('oLast5'),h,m.last5); fillSel($('oAmt'),h,m.amount);
+  $('ordMap').hidden=false; run();
+}
+function loadBank(text){
+  const rows=Recon.parseCsv(text);
+  if(rows.length<2){ setMsg('bankMsg','讀不到資料,請確認檔案內容。','err'); return; }
+  S.bankRows=rows; S.bankHead=Recon.findHeaderRow(rows,'bank'); S.manual.clear();
+  const h=rows[S.bankHead], m=Recon.detectColumns(h,'bank');
+  fillSel($('bDate'),h,m.date,true); fillSel($('bCredit'),h,m.credit>=0?m.credit:m.amount); fillSel($('bAcct'),h,m.acct,true); fillSel($('bMemo'),h,m.memo,true);
+  $('bankMap').hidden=false; run();
+}
+function readFile(file,cb){ file.arrayBuffer().then(b=>cb(Recon.decodeBuffer(b))).catch(e=>alert('讀檔失敗:'+e.message)); }
+
+$('ordFile').onchange=e=>{ const f=e.target.files[0]; if(f) readFile(f,loadOrders); };
+$('bankFile').onchange=e=>{ const f=e.target.files[0]; if(f) readFile(f,loadBank); };
+['oName','oLast5','oAmt','bDate','bCredit','bAcct','bMemo'].forEach(id=>$(id).onchange=()=>{S.manual.clear();run();});
+
+function run(){
+  if(!S.ordRows||!S.bankRows){ $('resCard').hidden=true; return; }
+  const om={name:+$('oName').value,last5:+$('oLast5').value,amount:+$('oAmt').value};
+  const bm={date:+$('bDate').value,credit:+$('bCredit').value,acct:+$('bAcct').value,memo:+$('bMemo').value,summary:-1};
+  const bh=S.bankRows[S.bankHead];
+  // 摘要欄也一併當備註搜尋
+  const d=Recon.detectColumns(bh,'bank'); if(d.summary>=0) bm.summary=d.summary;
+  const orders=Recon.buildOrders(S.ordRows,S.ordHead,om), bank=Recon.buildBank(S.bankRows,S.bankHead,bm);
+  setMsg('ordMsg',`讀到 ${orders.length} 筆訂單`,'ok'); setMsg('bankMsg',`讀到 ${bank.length} 筆存入款項`,'ok');
+  S.rec=Recon.reconcile(orders,bank); render();
+}
+
+const LBL={paid:'已收',mismatch:'金額不符',suspect:'疑似',unpaid:'未收',manual:'已收(手動)'};
+const FLAG={badLast5:'末五碼不是 5 碼數字',dup5:'不同人末五碼相同',dupName:'同名多列',noAmount:'沒有金額',split:'分次轉帳'};
+const eff=r=>S.manual.has(r.idx)?'manual':r.status;
+
+function render(){
+  const rec=S.rec; if(!rec) return; $('resCard').hidden=false;
+  const rs=rec.results, ok=s=>s==='paid'||s==='manual';
+  const due=rs.reduce((s,r)=>s+(r.order.amount||0),0);
+  const got=rs.reduce((s,r)=>s+(S.manual.has(r.idx)?(r.order.amount||0):r.bank.reduce((a,b)=>a+b.amount,0)),0);
+  const cnt=k=>rs.filter(r=>eff(r)===k).length;
+  const paidN=cnt('paid')+cnt('manual');
+  $('sum').innerHTML=`<div>應收<b>${fmt(due)}</b></div><div>已收<b>${fmt(got)}</b></div><div>尚差<b style="color:${due-got>0?'var(--bad)':'var(--acc)'}">${fmt(due-got)}</b></div><div>已付款人數<b>${paidN} / ${rs.length}</b></div>`;
+  const chips=[['all','全部',rs.length],['unpaid','未收',cnt('unpaid')],['mismatch','金額不符',cnt('mismatch')],['suspect','疑似',cnt('suspect')],['paid','已收',paidN]];
+  $('chips').innerHTML=chips.map(([k,t,n])=>`<span class="chip${S.filter===k?' on':''}" data-k="${k}">${t} ${n}</span>`).join('');
+  $('chips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{S.filter=c.dataset.k;render();});
+  const shown=rs.filter(r=>S.filter==='all'||(S.filter==='paid'?ok(eff(r)):eff(r)===S.filter));
+  const bk=b=>`${esc(b.date)} ${fmt(b.amount)}${b.last5?' (末碼 '+esc(b.last5)+')':''}`;
+  $('tbl').innerHTML='<tr><th>狀態</th><th>姓名</th><th>末五碼</th><th>應付</th><th>對應入帳 / 說明</th><th></th></tr>'+shown.map(r=>{
+    const s=eff(r), o=r.order; let note='', act='';
+    if(s==='paid') note=r.bank.map(bk).join('<br>');
+    else if(s==='manual') note='你手動確認';
+    else if(s==='mismatch') note=`${bk(r.bank[0])}<br><b>${r.diff<0?'少付':'多付'} ${fmt(Math.abs(r.diff))}</b>`;
+    else if(s==='suspect'){ note='可能是:<br>'+r.candidates.map(bk).join('<br>'); act=`<button class="sm" data-i="${r.idx}">確認已收</button>`; }
+    else { act=`<button class="sm" data-i="${r.idx}">標記已收</button>`; }
+    if(s==='mismatch') act=`<button class="sm" data-i="${r.idx}">視為已收</button>`;
+    if(s==='manual') act=`<button class="sm" data-u="${r.idx}">取消</button>`;
+    const fl=r.flags.map(f=>`<div class="flag">⚠ ${FLAG[f]}</div>`).join('');
+    return `<tr><td><span class="st ${s}">${LBL[s]}</span></td><td>${o.name?esc(o.name):'<span class="flag" style="color:var(--mute)">(無姓名)</span>'}</td><td>${esc(o.raw5)}</td><td>${o.amount==null?'-':fmt(o.amount)}</td><td class="w">${note}${fl}</td><td>${act}</td></tr>`;
+  }).join('');
+  $('tbl').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{S.manual.set(+b.dataset.i,true);render();});
+  $('tbl').querySelectorAll('button[data-u]').forEach(b=>b.onclick=()=>{S.manual.delete(+b.dataset.u);render();});
+  const ub=rec.unmatchedBank;
+  $('extra').innerHTML=ub.length?`<h3>不明入帳(${ub.length} 筆,沒有對應到任何訂單)</h3><div class="tbw"><table><tr><th>日期</th><th>金額</th><th>轉出帳號 / 備註</th></tr>${ub.map(u=>`<tr><td>${esc(u.bank.date)}</td><td>${fmt(u.bank.amount)}</td><td class="w">${esc(u.bank.acct)} ${esc(u.bank.memo)}${u.candidate?' <span class="flag">(金額與某筆訂單相同,見「疑似」)</span>':''}</td></tr>`).join('')}</table></div>`:'';
+}
+function effResults(){ return S.rec.results.map(r=>S.manual.has(r.idx)?{...r,status:'paid',bank:[{amount:r.order.amount||0}]}:r); }
+$('btnCopy').onclick=async()=>{
+  if(!S.rec) return; const t=Recon.unpaidText(effResults(),'團購對帳');
+  try{ await navigator.clipboard.writeText(t); setMsg('copyMsg','已複製,可以貼到 LINE。','ok'); }
+  catch(e){ prompt('請自行複製:',t); }
+};
+function exportData(){
+  const main=[['狀態','姓名','末五碼','應付','入帳金額','差額','入帳日期','備註']];
+  S.rec.results.forEach(r=>{ const s=eff(r), amts=r.bank.map(b=>b.amount); main.push([LBL[s],r.order.name,r.order.raw5,r.order.amount??'',amts.length===1?amts[0]:amts.join('+'),r.diff||'',r.bank.map(b=>b.date).join(' '),r.flags.map(f=>FLAG[f]).join(';')]); });
+  const extra=[['日期','金額','轉出帳號 / 備註']];
+  S.rec.unmatchedBank.forEach(u=>extra.push([u.bank.date,u.bank.amount,(u.bank.acct+' '+u.bank.memo).trim()]));
+  return {main,extra};
+}
+function download(blob,name){ const a=document.createElement('a'); a.download=name; a.href=URL.createObjectURL(blob); a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+$('btnCsv').onclick=()=>{
+  if(!S.rec) return; const {main,extra}=exportData();
+  const rows=main.concat(extra.slice(1).map(x=>['不明入帳','','','',x[1],'',x[0],x[2]]));
+  download(new Blob(['\ufeff'+Recon.toCsv(rows)],{type:'text/csv'}),'reconcile.csv');
+};
+$('btnXlsx').onclick=()=>{
+  if(!S.rec) return; const {main,extra}=exportData();
+  const sheets=[{name:'對帳結果',rows:main}]; if(extra.length>1) sheets.push({name:'不明入帳',rows:extra});
+  download(new Blob([Recon.toXlsx(sheets)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'對帳結果.xlsx');
+};
+</script>
+</body>
+</html>
