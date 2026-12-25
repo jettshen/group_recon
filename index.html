@@ -52,7 +52,7 @@
   <h1>🧾 團購對帳小幫手</h1>
   <p>買家在試算表填「姓名、轉帳末五碼、應付金額」,你上傳銀行入帳明細,自動比對誰已付款。</p>
   <div class="priv">🔒 所有資料只在你的瀏覽器裡處理,<b>不會上傳、不會儲存</b>。關掉頁面後資料就消失。<br>
-    <b>想要最安心?請先斷網再使用:</b>把網頁存到電腦,關掉 Wi-Fi 後再上傳兩個 CSV。能正常比對,就代表資料沒有離開你的電腦。</div>
+    <b>想要最安心?請先斷網再使用:</b>把網頁存到電腦,關掉 Wi-Fi 後再上傳兩個 CSV,能正常比對,就表示這次處理不需要網路。你也可以自己檢查程式碼(見 README)。</div>
 </header>
 <main>
   <section class="card">
@@ -87,11 +87,12 @@
     <div class="tbw"><table id="tbl"></table></div>
     <div id="extra"></div>
     <div class="acts"><button class="pri" id="btnCopy">複製未付款名單(貼到 LINE)</button><button class="pri" id="btnXlsx">下載 Excel</button><button id="btnCsv">匯出結果 CSV</button></div>
+    <p class="hint">⚠ 未付款名單含姓名與欠款金額,貼到群組前請確認買家同意,或改用暱稱,避免洩漏他人個資。</p>
     <div id="copyMsg"></div>
     <p class="hint">「疑似」代表金額相同但末五碼對不上,請你自己確認後按「確認已收」。標記只存在目前頁面,不會寫回任何地方。</p>
   </section>
 </main>
-<footer>非官方工具,結果僅供對帳參考,請以實際帳戶入帳為準。<br>姓名與帳號末碼只在你的瀏覽器記憶體中比對,頁面不會對外連線。</footer>
+<footer>非官方工具,與 Google、LINE、Microsoft 及各銀行無關。結果僅供對帳參考,請以實際帳戶入帳為準。<br>本工具依「現況」提供,不附任何明示或默示的保證;因使用本工具產生的任何損失或糾紛,作者不負責任。<br>姓名與帳號末碼只在你的瀏覽器記憶體中比對,頁面不會對外連線。</footer>
 
 <script src="recon.js"></script>
 <script>
